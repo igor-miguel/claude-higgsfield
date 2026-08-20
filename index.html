@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude + Higgsfield — Vídeo por mensagem | Método Demanda Infinita®</title>
+<meta name="description" content="O passo a passo pra conectar o Higgsfield no Claude e pedir vídeo de anúncio por mensagem — sem câmera, sem editor.">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root{
+    --green:#008E43;
+    --green-light:#12B85E;
+    --green-dark:#0B3D26;
+    --bg:#F8F7F4;
+    --card:#ECEAE5;
+    --text:#111111;
+    --gray:#6B6B6B;
+    --line:#D8D5CE;
+    --warn:#C2410C;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'Inter',sans-serif; font-size:18px; line-height:1.6;
+  }
+  h1,h2,h3{font-family:'Plus Jakarta Sans',sans-serif; margin:0 0 12px;}
+  .wrap{max-width:820px; margin:0 auto; padding:0 20px 80px;}
+  a{color:var(--green);}
+
+  /* Capa */
+  .cover{padding:48px 20px 20px; text-align:center;}
+  .cover img.logo{width:76px; height:76px; margin-bottom:20px;}
+  .cover .kicker{font-size:14px; font-weight:700; letter-spacing:1.5px; color:var(--green); text-transform:uppercase;}
+  .cover h1{font-size:43px; font-weight:800; margin-top:10px; line-height:1.15;}
+  .cover .sub{font-size:19px; color:var(--gray); max-width:580px; margin:14px auto 0;}
+  .cover .badge{display:inline-block; margin-top:18px; font-size:13px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--green); background:#fff; border:1px solid var(--green); border-radius:999px; padding:6px 16px;}
+
+  .lead{font-size:18.5px; margin-top:26px;}
+  .lead strong{color:var(--green);}
+
+  h2.section-title{font-size:25px; font-weight:800; margin-top:48px; padding-bottom:10px; border-bottom:2px solid var(--green); scroll-margin-top:20px;}
+  h2.section-title .part-tag{display:block; font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:600; letter-spacing:1.6px; text-transform:uppercase; color:var(--green); margin-bottom:6px;}
+  h3.sub-title{font-size:20px; font-weight:800; margin-top:28px;}
+
+  .card{background:var(--card); border-radius:14px; padding:20px 22px; margin-bottom:16px;}
+  .divider{height:1px; background:var(--line); margin:40px 0;}
+
+  /* Fluxo de 6 passos */
+  .flow{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:22px;}
+  .flow .f{background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 14px; position:relative;}
+  .flow .f .n{font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:600; color:var(--green);}
+  .flow .f .t{font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:17px; margin-top:4px;}
+  .flow .f .d{font-size:15px; color:var(--gray); margin-top:4px; line-height:1.45;}
+  @media (max-width:680px){ .flow{grid-template-columns:1fr;} }
+
+  /* Sumário */
+  .toc{background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin-top:26px;}
+  .toc .t{font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:600; letter-spacing:1.6px; text-transform:uppercase; color:var(--gray); margin-bottom:10px;}
+  .toc ol{margin:0; padding-left:0; list-style:none; counter-reset:toc;}
+  .toc li{counter-increment:toc; margin-bottom:8px; font-size:17px; display:flex; gap:10px;}
+  .toc li::before{content:counter(toc,decimal-leading-zero); font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:600; color:var(--green); flex:0 0 auto;}
+  .toc a{text-decoration:none; color:var(--text);}
+  .toc a:hover{color:var(--green);}
+
+  /* Passos numerados */
+  .steps{margin-top:18px; display:flex; flex-direction:column; gap:14px;}
+  .steps .step{display:flex; gap:14px; align-items:flex-start;}
+  .steps .step .n{flex:0 0 28px; height:28px; border-radius:50%; background:var(--text); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px;}
+  .steps .step .t{font-size:17px;}
+  .steps .step .t strong{display:block; font-size:17.5px; font-family:'Plus Jakarta Sans',sans-serif;}
+  code{font-family:'JetBrains Mono',monospace; background:var(--card); padding:1px 6px; border-radius:5px; font-size:15px;}
+
+  /* Caixa de prompt copiável */
+  .prompt-box{background:#0A0F0C; border:1px solid rgba(18,184,94,.3); border-radius:14px; padding:16px 18px 14px; margin:14px 0; position:relative;}
+  .prompt-box .pb-head{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px;}
+  .prompt-box .pb-label{font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600; letter-spacing:1.4px; text-transform:uppercase; color:var(--green-light);}
+  .prompt-box pre{margin:0; white-space:pre-wrap; word-break:break-word; font-family:'JetBrains Mono',monospace; font-size:14.5px; line-height:1.6; color:#E8F3EC;}
+  .copy-btn{background:rgba(18,184,94,.15); border:1px solid rgba(18,184,94,.45); color:#9BE9BE; font-family:'Inter',sans-serif; font-size:13px; font-weight:600; padding:6px 14px; border-radius:8px; cursor:pointer; white-space:nowrap;}
+  .copy-btn:hover{background:rgba(18,184,94,.28);}
+  .copy-btn.done{background:var(--green); border-color:var(--green); color:#fff;}
+
+  /* Tips e alertas */
+  .tip, .alert{border-left:4px solid var(--green); background:var(--card); border-radius:8px; padding:12px 16px; margin:16px 0; font-size:16.5px;}
+  .tip strong, .alert strong{display:block; font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--green); margin-bottom:4px; font-family:'Plus Jakarta Sans',sans-serif;}
+  .alert{border-left-color:var(--warn);}
+  .alert strong{color:var(--warn);}
+
+  /* Tabelas */
+  .table-wrap{overflow-x:auto; margin:18px 0; border:1px solid var(--line); border-radius:12px; background:#fff;}
+  table{border-collapse:collapse; width:100%; font-size:16px; min-width:560px;}
+  th{background:var(--card); text-align:left; font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:14px; text-transform:uppercase; letter-spacing:.4px; padding:12px 14px; border-bottom:1px solid var(--line);}
+  td{padding:12px 14px; border-bottom:1px solid var(--line); vertical-align:top; line-height:1.45;}
+  tr:last-child td{border-bottom:0;}
+  td.mono{font-family:'JetBrains Mono',monospace; font-size:14.5px; white-space:nowrap; color:var(--green);}
+
+  /* Regras */
+  .rule{background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin-top:14px;}
+  .rule .num{display:inline-block; font-size:12px; font-weight:800; color:#fff; background:var(--green); border-radius:999px; padding:3px 11px; margin-bottom:8px; font-family:'JetBrains Mono',monospace;}
+  .rule h3{font-size:19px; margin-bottom:6px;}
+  .rule p{margin:0; font-size:16.5px;}
+  .rule .why{margin-top:8px; font-size:15px; color:var(--gray);}
+
+  /* Comparativo ruim/bom */
+  .vs{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px;}
+  .vs .col{border-radius:14px; padding:16px 18px; font-size:16px;}
+  .vs .bad{background:#fff; border:1px solid var(--line);}
+  .vs .good{background:#fff; border:2px solid var(--green);}
+  .vs .col .h{font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:14px; text-transform:uppercase; letter-spacing:.6px; margin-bottom:8px;}
+  .vs .bad .h{color:var(--warn);}
+  .vs .good .h{color:var(--green);}
+  .vs .col em{color:var(--gray); font-size:14.5px; display:block; margin-top:8px; font-style:normal;}
+  @media (max-width:680px){ .vs{grid-template-columns:1fr;} }
+
+  /* Timeline 15s */
+  .timeline{display:grid; grid-template-columns:repeat(3,1fr); gap:0; margin-top:18px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fff;}
+  .timeline .seg{padding:16px 16px; border-right:1px solid var(--line);}
+  .timeline .seg:last-child{border-right:0;}
+  .timeline .seg .s{font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:600; color:var(--green);}
+  .timeline .seg .n{font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:17px; margin:4px 0;}
+  .timeline .seg .d{font-size:15px; color:var(--gray); line-height:1.45;}
+  @media (max-width:680px){ .timeline{grid-template-columns:1fr;} .timeline .seg{border-right:0; border-bottom:1px solid var(--line);} }
+
+  /* Checklist */
+  .checklist{background:#fff; border:2px solid var(--green); border-radius:16px; padding:22px 24px; margin-top:22px;}
+  .checklist h3{font-size:21px; margin-bottom:4px;}
+  .checklist .cl-sub{font-size:15.5px; color:var(--gray); margin-bottom:16px;}
+  .check-item{display:flex; gap:12px; align-items:flex-start; padding:9px 0; border-bottom:1px solid var(--line); cursor:pointer;}
+  .check-item:last-of-type{border-bottom:0;}
+  .check-item input{appearance:none; flex:0 0 22px; height:22px; margin:2px 0 0; border:2px solid var(--line); border-radius:6px; cursor:pointer; position:relative; background:#fff;}
+  .check-item input:checked{background:var(--green); border-color:var(--green);}
+  .check-item input:checked::after{content:"✓"; color:#fff; font-size:14px; font-weight:800; position:absolute; top:-1px; left:3px;}
+  .check-item span{font-size:16.5px; line-height:1.45;}
+  .check-item input:checked + span{color:var(--gray); text-decoration:line-through;}
+  .progress{height:8px; background:var(--card); border-radius:999px; margin-top:16px; overflow:hidden;}
+  .progress i{display:block; height:100%; width:0; background:var(--green); transition:width .25s ease;}
+  .progress-label{font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--gray); margin-top:8px; text-align:right;}
+
+  /* Fecho */
+  .closing{background:var(--card); border-radius:16px; padding:24px 26px; margin-top:30px;}
+  .closing h3{font-size:21px;}
+  .closing ol{margin:10px 0 0; padding-left:20px;}
+  .closing li{margin-bottom:8px; font-size:17px;}
+
+  /* Vídeo */
+  .video-block{margin-top:40px;}
+  .video-headline{font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:26px; text-align:center; max-width:600px; margin:0 auto 20px; line-height:1.3;}
+  .video-embed{position:relative; width:100%; padding-bottom:56.25%; height:0; border-radius:16px; overflow:hidden; background:#000;}
+  .video-embed iframe{position:absolute; top:0; left:0; width:100%; height:100%; border:0;}
+
+  /* CTA */
+  .cta-final{
+    margin-top:40px; padding:56px 32px; border-radius:24px; text-align:center;
+    background:radial-gradient(circle at 50% 0%, #163825 0%, #0A0F0C 62%);
+    border:1px solid rgba(18,184,94,.35); color:#fff;
+    box-shadow:0 30px 70px -20px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  .cta-final .avatar{width:104px; height:104px; border-radius:50%; object-fit:cover; border:3px solid var(--green-light); margin:0 auto 20px; display:block; box-shadow:0 10px 28px rgba(0,0,0,.45);}
+  .cta-final .eyebrow{font-size:14px; font-weight:800; letter-spacing:1.6px; text-transform:uppercase; color:var(--green-light); margin-bottom:14px;}
+  .cta-final .t{font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:32px; line-height:1.28; max-width:520px; margin:0 auto 12px;}
+  .cta-final .s{font-size:17px; color:#a9b3ad; margin-bottom:30px;}
+  .btn-cta{
+    display:inline-flex; align-items:center; gap:10px;
+    background:linear-gradient(135deg,#17D26E,#008E43);
+    color:#fff; text-decoration:none; font-family:'Plus Jakarta Sans',sans-serif; font-weight:800;
+    font-size:22px; padding:20px 44px; border-radius:999px;
+    box-shadow:0 14px 34px -8px rgba(18,184,94,.55), 0 0 0 1px rgba(255,255,255,.08) inset;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .btn-cta:hover{transform:translateY(-2px); box-shadow:0 20px 40px -8px rgba(18,184,94,.7), 0 0 0 1px rgba(255,255,255,.1) inset;}
+
+  footer{text-align:center; font-size:14px; color:var(--gray); margin-top:40px; line-height:1.6;}
+  footer .mono{font-family:'JetBrains Mono',monospace; letter-spacing:1.4px; text-transform:uppercase; color:var(--text); font-weight:600;}
+
+
+
+  /* Hero visual */
+  .hero-img{margin:26px 0 4px; background:#fff; border:1px solid var(--line); border-radius:20px; padding:10px; box-shadow:0 26px 60px -30px rgba(0,0,0,.5);}
+  .hero-img img{display:block; width:100%; height:auto; border-radius:12px;}
+  .hero-cap{text-align:center; font-size:14.5px; color:var(--gray); margin:10px 0 0;}
+  .hero-cap b{color:var(--text); font-weight:600;}
+
+  /* Telas recriadas (mockups de UI) */
+  .shot{background:#F0EEE6; border:1px solid #D8D5CE; border-radius:14px; overflow:hidden; margin:16px 0 6px; box-shadow:0 16px 40px -22px rgba(0,0,0,.45); font-family:'Inter',sans-serif;}
+  .shot .bar{display:flex; align-items:center; gap:7px; padding:10px 14px; background:#E6E3DA; border-bottom:1px solid #D8D5CE;}
+  .shot .bar i{width:10px; height:10px; border-radius:50%; background:#C9C5B8; display:block;}
+  .shot .bar .name{margin-left:8px; font-size:12.5px; color:#6B6B6B; font-family:'JetBrains Mono',monospace;}
+  .shot .body{display:grid; grid-template-columns:190px 1fr; min-height:230px;}
+  .shot .side{background:#E9E6DD; border-right:1px solid #D8D5CE; padding:14px 10px;}
+  .shot .side .sh{font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#8A8578; padding:0 8px 8px;}
+  .shot .side .it{font-size:14px; color:#4A4A45; padding:8px 10px; border-radius:8px; margin-bottom:2px;}
+  .shot .side .it.on{background:#fff; color:#111; font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.06);}
+  .shot .main{padding:18px 20px; background:#F7F6F1;}
+  .shot .main h4{font-family:'Plus Jakarta Sans',sans-serif; font-size:17px; font-weight:800; margin:0 0 4px;}
+  .shot .main .desc{font-size:13.5px; color:#6B6B6B; margin-bottom:14px; line-height:1.45;}
+  .shot .row{display:flex; align-items:center; justify-content:space-between; gap:12px; background:#fff; border:1px solid #E2DFD6; border-radius:10px; padding:12px 14px; margin-bottom:10px;}
+  .shot .row .l{display:flex; align-items:center; gap:11px;}
+  .shot .row .ico{width:30px; height:30px; border-radius:8px; background:#0A0F0C; color:#12B85E; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:800; font-family:'JetBrains Mono',monospace;}
+  .shot .row .tt{font-size:14.5px; font-weight:600;}
+  .shot .row .ss{font-size:12.5px; color:#6B6B6B;}
+  .shot .pill{font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; background:#E8F4EC; color:#0B7A3C; border:1px solid #BFE3CD; white-space:nowrap;}
+  .shot .pill.grey{background:#EFEDE6; color:#6B6B6B; border-color:#DFDCD3;}
+  .shot .btn{display:inline-flex; align-items:center; gap:7px; background:#DA7756; color:#fff; font-size:14px; font-weight:600; padding:9px 16px; border-radius:9px; border:0;}
+  .shot .btn.ghost{background:#fff; color:#3A3A36; border:1px solid #D8D5CE;}
+  .shot .btn.hl{box-shadow:0 0 0 3px rgba(218,119,86,.28);}
+  .shot .field{margin-bottom:12px;}
+  .shot .field .lb{font-size:12.5px; font-weight:600; color:#4A4A45; margin-bottom:5px;}
+  .shot .field .inp{background:#fff; border:1px solid #D8D5CE; border-radius:9px; padding:10px 12px; font-size:14px; font-family:'JetBrains Mono',monospace; color:#111; overflow-x:auto; white-space:nowrap;}
+  .shot .field .inp.focus{border-color:#DA7756; box-shadow:0 0 0 3px rgba(218,119,86,.18);}
+  .shot .modal{max-width:430px; margin:0 auto; background:#F7F6F1; border:1px solid #D8D5CE; border-radius:12px; padding:18px 18px 16px; box-shadow:0 20px 40px -18px rgba(0,0,0,.35);}
+  .shot .modal h4{margin-bottom:12px;}
+  .shot .modal .acts{display:flex; justify-content:flex-end; gap:8px; margin-top:14px;}
+  .shot .chat{padding:18px 20px; background:#F7F6F1;}
+  .shot .msg{background:#fff; border:1px solid #E2DFD6; border-radius:12px; padding:12px 14px; font-size:14.5px; line-height:1.5; margin-bottom:10px;}
+  .shot .msg.me{background:#EFEDE6; border-color:#E2DFD6;}
+  .shot .msg .who{font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#8A8578; margin-bottom:5px;}
+  .shot .tool{display:flex; align-items:center; gap:9px; background:#0A0F0C; border:1px solid rgba(18,184,94,.35); border-radius:10px; padding:10px 13px; margin-bottom:10px;}
+  .shot .tool .d{width:8px; height:8px; border-radius:50%; background:#12B85E;}
+  .shot .tool .tx{font-family:'JetBrains Mono',monospace; font-size:12.5px; color:#9BE9BE;}
+  .shot .out{display:flex; gap:12px; align-items:center;}
+  .shot .thumb{width:78px; height:78px; border-radius:10px; background:linear-gradient(150deg,#3C2A1E 0%,#8A6A4B 55%,#D9C3A5 100%); flex:0 0 auto; border:1px solid #D8D5CE;}
+  .shot-cap{font-size:14px; color:var(--gray); margin:0 0 20px; text-align:center;}
+  .shot-cap b{color:var(--text); font-weight:600;}
+  .cal{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; background:#DA7756; color:#fff; font-size:12px; font-weight:800; font-family:'JetBrains Mono',monospace; margin-right:7px; vertical-align:2px;}
+  @media (max-width:680px){
+    .shot .body{grid-template-columns:1fr;}
+    .shot .side{display:none;}
+  }
+
+  @media (max-width:600px){
+    body{font-size:17px;}
+    .cover h1{font-size:33px;}
+    .cta-final .t{font-size:26px;}
+    .btn-cta{font-size:18px; padding:16px 30px;}
+  }
+  @media print{ body{background:#fff;} .copy-btn{display:none;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="cover">
+    <img class="logo" src="logo-demanda-infinita.png" alt="Demanda Infinita">
+    <div class="kicker">Método Demanda Infinita®</div>
+    <h1>Claude + Higgsfield</h1>
+    <div class="sub">O passo a passo pra pedir vídeo de anúncio por mensagem — e receber a cena pronta dentro do chat. Sem câmera, sem editor, sem esperar freelancer.</div>
+    <div class="badge">Material gratuito · Vídeo com IA</div>
+  </div>
+
+  <div class="hero-img">
+    <img src="hero-claude-higgsfield.jpg" alt="Higgsfield + Claude — vídeo saindo da tela" width="1200" height="968">
+  </div>
+  <p class="hero-cap"><b>Duas ferramentas, uma conversa.</b> O Claude escreve e comanda. O Higgsfield gera a cena. Você só descreve.</p>
+
+  <p class="lead">Vídeo sempre foi o gargalo mais caro do conteúdo: <strong>a ideia leva 10 minutos, a produção leva 10 dias.</strong> O Higgsfield é uma plataforma de geração de imagem e vídeo por IA. O Claude é onde você já escreve. Quando você conecta os dois, o vídeo deixa de ser um projeto e vira uma mensagem: você descreve a cena, o Claude monta o roteiro e dispara a geração, e o clipe volta pronto na conversa.</p>
+
+  <p class="lead">Este material é o caminho inteiro, na ordem em que trava na prática — da ativação do conector até o que fazer quando a cena volta errada.</p>
+
+  <div class="flow">
+    <div class="f"><div class="n">PASSO 01</div><div class="t">Conectar</div><div class="d">Higgsfield como conector dentro do Claude. Uma vez só.</div></div>
+    <div class="f"><div class="n">PASSO 02</div><div class="t">Descrever o vídeo</div><div class="d">Você fala a cena em português, com os 7 campos da Parte 2.</div></div>
+    <div class="f"><div class="n">PASSO 03</div><div class="t">Roteiro no Claude</div><div class="d">Ele transforma sua ideia solta em fala, tempo e enquadramento.</div></div>
+    <div class="f"><div class="n">PASSO 04</div><div class="t">Higgsfield gera</div><div class="d">O Claude escolhe o modelo, dispara e devolve o clipe no chat.</div></div>
+    <div class="f"><div class="n">PASSO 05</div><div class="t">Ajustar no texto</div><div class="d">Não abre editor. Você corrige pedindo diferente.</div></div>
+    <div class="f"><div class="n">PASSO 06</div><div class="t">Publicar</div><div class="d">Formato e duração certos por canal (Parte 4).</div></div>
+  </div>
+
+  <div class="toc">
+    <div class="t">O que tem aqui dentro</div>
+    <ol>
+      <li><a href="#parte1">Ativar o conector — a parte que trava todo mundo</a></li>
+      <li><a href="#parte2">O que falar no chat pra vir a cena certa</a></li>
+      <li><a href="#parte3">A regra de roteiro que tira a cara de IA</a></li>
+      <li><a href="#parte4">Formato e duração por canal</a></li>
+      <li><a href="#parte5">O que fazer quando a cena sai errada</a></li>
+      <li><a href="#checklist">Checklist antes de publicar</a></li>
+    </ol>
+  </div>
+
+  <h2 class="section-title" id="parte1"><span class="part-tag">Parte 01</span>Ativar o conector</h2>
+
+  <p>É aqui que quase todo mundo desiste — não porque é difícil, mas porque procura no lugar errado. Não existe API key, não existe instalação. São dois minutos.</p>
+
+  <div class="card">
+    <strong>Antes de começar você precisa de:</strong>
+    <ul style="margin:10px 0 0; padding-left:20px;">
+      <li>Uma conta no Higgsfield (<code>higgsfield.ai</code>) — contas novas já vêm com créditos de cortesia.</li>
+      <li>O Claude aberto — web (<code>claude.ai</code>), app de desktop ou Claude Code. Funciona nos três.</li>
+    </ul>
+  </div>
+
+  <div class="steps">
+    <div class="step"><div class="n">1</div><div class="t"><strong>Abra as configurações do Claude</strong>No app ou no navegador, vá em <code>Settings</code> → <code>Connectors</code> (em português: Configurações → Conectores).</div></div>
+    <div class="step"><div class="n">2</div><div class="t"><strong>Clique em "Add custom connector"</strong>Adicionar conector personalizado. É o botão no canto da lista de conectores.</div></div>
+  </div>
+
+  <div class="shot">
+    <div class="bar"><i></i><i></i><i></i><span class="name">claude.ai/settings/connectors</span></div>
+    <div class="body">
+      <div class="side">
+        <div class="sh">Configurações</div>
+        <div class="it">Perfil</div>
+        <div class="it">Aparência</div>
+        <div class="it on">Conectores</div>
+        <div class="it">Capacidades</div>
+        <div class="it">Privacidade</div>
+      </div>
+      <div class="main">
+        <h4>Conectores</h4>
+        <div class="desc">Conecte ferramentas externas pra usar dentro das suas conversas.</div>
+        <div class="row">
+          <div class="l"><div class="ico" style="background:#EFEDE6;color:#8A8578;">G</div><div><div class="tt">Google Drive</div><div class="ss">Conectado</div></div></div>
+          <span class="pill grey">Gerenciar</span>
+        </div>
+        <div class="row">
+          <div class="l"><div class="ico" style="background:#EFEDE6;color:#8A8578;">C</div><div><div class="tt">Google Calendar</div><div class="ss">Conectado</div></div></div>
+          <span class="pill grey">Gerenciar</span>
+        </div>
+        <div style="text-align:right; margin-top:14px;"><span class="btn hl">+ Add custom connector</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="shot-cap"><span class="cal">2</span>O botão fica no fim da lista de conectores. <b>É esse o passo que trava todo mundo</b> — muita gente procura na loja de integrações e não acha, porque o Higgsfield entra como conector personalizado.</p>
+
+  <div class="steps">
+    <div class="step"><div class="n">3</div><div class="t"><strong>Nome: Higgsfield · URL: o endereço abaixo</strong>Copie exatamente como está — é o servidor oficial deles.</div></div>
+  </div>
+
+  <div class="prompt-box">
+    <div class="pb-head"><span class="pb-label">URL do conector</span><button class="copy-btn" type="button">Copiar</button></div>
+    <pre>https://mcp.higgsfield.ai/mcp</pre>
+  </div>
+
+  <div class="shot">
+    <div class="bar"><i></i><i></i><i></i><span class="name">Adicionar conector personalizado</span></div>
+    <div class="chat">
+      <div class="modal">
+        <h4>Add custom connector</h4>
+        <div class="field"><div class="lb">Name</div><div class="inp">Higgsfield</div></div>
+        <div class="field"><div class="lb">Remote MCP server URL</div><div class="inp focus">https://mcp.higgsfield.ai/mcp</div></div>
+        <div class="acts"><span class="btn ghost">Cancelar</span><span class="btn">Add</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="shot-cap"><span class="cal">3</span>Dois campos só. Nome livre, URL exata. <b>Nenhuma chave de API</b> — se a tela estiver pedindo API key, você está na tela errada.</p>
+
+  <div class="steps">
+    <div class="step"><div class="n">4</div><div class="t"><strong>Clique em Connect e faça login no Higgsfield</strong>Abre uma janela pedindo sua conta Higgsfield. É só autorizar. A autenticação é pela própria conta, não por chave.</div></div>
+    <div class="step"><div class="n">5</div><div class="t"><strong>Marque as permissões como "Always allow"</strong>Opcional, mas recomendado: sem isso o Claude para e pede sua aprovação a cada geração.</div></div>
+  </div>
+
+  <div class="shot">
+    <div class="bar"><i></i><i></i><i></i><span class="name">claude.ai/settings/connectors</span></div>
+    <div class="body">
+      <div class="side">
+        <div class="sh">Configurações</div>
+        <div class="it">Perfil</div>
+        <div class="it">Aparência</div>
+        <div class="it on">Conectores</div>
+        <div class="it">Capacidades</div>
+        <div class="it">Privacidade</div>
+      </div>
+      <div class="main">
+        <h4>Conectores</h4>
+        <div class="desc">Conecte ferramentas externas pra usar dentro das suas conversas.</div>
+        <div class="row" style="border-color:#BFE3CD;">
+          <div class="l"><div class="ico">H</div><div><div class="tt">Higgsfield</div><div class="ss">mcp.higgsfield.ai</div></div></div>
+          <span class="pill">● Conectado</span>
+        </div>
+        <div class="row">
+          <div class="l"><div class="ico" style="background:#EFEDE6;color:#8A8578;">⚙</div><div><div class="tt">Permissões da ferramenta</div><div class="ss">Perguntar a cada uso</div></div></div>
+          <span class="pill grey">Sempre permitir ▾</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="shot-cap"><span class="cal">5</span>É assim que fica quando deu certo: <b>selo "Conectado"</b> e a permissão em "Sempre permitir". Se estiver escrito "Configurar" ou "Autenticar", o login não foi concluído.</p>
+
+  <div class="steps">
+    <div class="step"><div class="n">6</div><div class="t"><strong>Abra um chat novo</strong>Conector recém-conectado não aparece em conversa que já estava aberta. Chat novo, sempre.</div></div>
+  </div>
+
+  <h3 class="sub-title">Se você usa Claude Code (terminal)</h3>
+  <p>Dá pra conectar por linha de comando, sem passar pelas configurações:</p>
+
+  <div class="prompt-box">
+    <div class="pb-head"><span class="pb-label">Terminal</span><button class="copy-btn" type="button">Copiar</button></div>
+    <pre>claude mcp add --transport http higgsfield https://mcp.higgsfield.ai/mcp</pre>
+  </div>
+
+  <h3 class="sub-title">O teste de 30 segundos</h3>
+  <p>Antes de tentar qualquer vídeo, confirme que a ponte está de pé. Cole isso no chat novo:</p>
+
+  <div class="prompt-box">
+    <div class="pb-head"><span class="pb-label">Prompt de teste</span><button class="copy-btn" type="button">Copiar</button></div>
+    <pre>Usando o Higgsfield, gera uma imagem quadrada de teste: uma xícara de café numa mesa de madeira, luz de manhã. Me diz qual modelo você usou.</pre>
+  </div>
+
+  <div class="shot">
+    <div class="bar"><i></i><i></i><i></i><span class="name">Chat novo</span></div>
+    <div class="chat">
+      <div class="msg me"><div class="who">Você</div>Usando o Higgsfield, gera uma imagem quadrada de teste: uma xícara de café numa mesa de madeira, luz de manhã. Me diz qual modelo você usou.</div>
+      <div class="tool"><span class="d"></span><span class="tx">higgsfield · gerando imagem…</span></div>
+      <div class="msg"><div class="who">Claude</div>
+        <div class="out"><div class="thumb"></div><div>Prontinho — imagem quadrada gerada. Usei um dos modelos de imagem do Higgsfield. Quer que eu gere outras variações ou já parto pro vídeo?</div></div>
+      </div>
+    </div>
+  </div>
+  <p class="shot-cap"><span class="cal">✓</span>Voltou imagem e o nome do modelo? <b>Está funcionando.</b> Pode ir pra Parte 2.</p>
+
+  <p>Se o Claude responder que não tem essa ferramenta, é uma destas três coisas:</p>
+
+  <div class="alert">
+    <strong>Os 3 erros que travam 90% das pessoas</strong>
+    <b>1.</b> O chat já estava aberto quando você conectou — abra um novo.<br>
+    <b>2.</b> O conector foi adicionado mas não autenticado — volte em Connectors e veja se está como "Conectado".<br>
+    <b>3.</b> Seus créditos do Higgsfield acabaram. Cada geração consome crédito da sua conta lá, não do Claude — imagem custa pouco, vídeo custa mais, e modelo melhor custa mais que modelo simples.
+  </div>
+
+  <h2 class="section-title" id="parte2"><span class="part-tag">Parte 02</span>O que falar no chat pra vir a cena certa</h2>
+
+  <p>O erro nº 1 é pedir <em>"faz um vídeo de anúncio da minha empresa"</em>. Isso não é um pedido de vídeo, é um pedido de adivinhação — e o que volta é aquele vídeo genérico de banco de imagens que ninguém para pra ver.</p>
+
+  <p>Um pedido que funciona tem <strong>7 campos</strong>. Não precisa de ordem nem de formatação — só precisa estar lá.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Campo</th><th>O que responder</th><th>Exemplo</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">Quem</td><td>Quem aparece na cena</td><td>Homem de 40 anos, camisa social azul, sem paletó</td></tr>
+        <tr><td class="mono">O quê</td><td>A ação, um verbo só</td><td>Falando direto pra câmera</td></tr>
+        <tr><td class="mono">Onde</td><td>Ambiente concreto</td><td>Escritório pequeno, mesa bagunçada ao fundo</td></tr>
+        <tr><td class="mono">Câmera</td><td>Enquadramento e movimento</td><td>Plano médio, câmera fixa, altura dos olhos</td></tr>
+        <tr><td class="mono">Luz/clima</td><td>Que sensação passa</td><td>Luz natural de janela, tom quente, cotidiano</td></tr>
+        <tr><td class="mono">Fala</td><td>O texto exato dito na cena</td><td>"Eu perdi três clientes esse mês por não ter follow-up."</td></tr>
+        <tr><td class="mono">Técnico</td><td>Duração, proporção, idioma</td><td>10 segundos, 9:16, português do Brasil</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip">
+    <strong>A regra do clipe único</strong>
+    Um pedido = uma cena. Clipe gerado tem limite de duração (hoje, até 15 segundos por geração). Se você pedir "ele fala, depois aparece o produto, depois o logo", a IA tenta espremer tudo e vira aquele vídeo confuso com corte estranho. Vídeo maior se faz gerando 3 clipes e emendando.
+  </div>
+
+  <h3 class="sub-title">Prompt 1 — Anúncio direto (avatar falando)</h3>
+  <div class="prompt-box">
+    <div class="pb-head"><span class="pb-label">Copie e troque o que está entre colchetes</span><button class="copy-btn" type="button">Copiar</button></div>
+    <pre>Usando o Higgsfield, gera um vídeo de 10 segundos, proporção 9:16.
+
+Cena: [homem de 40 anos, camisa social azul clara, sem paletó], em pé num [escritório pequeno com janela grande ao fundo], falando direto pra câmera. Plano médio, câmera fixa na altura dos olhos, luz natural de manhã, clima cotidiano — não parecer propaganda de TV.
+
+Ele fala em português do Brasil, com naturalidade, sem sotaque neutro de locutor:
+"[frase exata de até 20 palavras]"
+
+Escolhe o modelo que der o melhor lipsync em português e me diz qual usou.</pre>
+  </div>
+
+  <h3 class="sub-title">Prompt 2 — Depoimento / UGC (cara de vídeo de celular)</h3>
+  <div class="prompt-box">
+    <div class="pb-head"><span class="pb-label">Copie e troque o que está entre colchetes</span><button class="copy-btn" type="button">Copiar</button></div>
+    <pre>Usando o Higgsfield, gera um vídeo de 8 segundos, 9:16, com cara de gravação de celular na mão — não de produção profissional.
+
+Cena: [mulher de 35 anos, roupa casual], segurando o celular com a mão, em [casa, sala com sofá ao fundo, luz de fim de tarde]. Leve tremida de mão, enquadramento um pouco torto, ela olha pra tela do celular e não pra lente.
+
+Fala em português do Brasil, tom de conversa, como quem está mandando áudio pra uma amiga:
+"[frase exata]"</pre>
+  </div>
+
+  <h3 class="sub-title">Prompt 3 — Vídeo curto de prospecção (pra mandar na DM)</h3>
+  <div class="prompt-box">
+    <div class="pb-head"><span class="pb-label">Copie e troque o que está entre colchetes</span><button class="copy-btn" type="button">Copiar</button></div>
+    <pre>Usando o Higgsfield, gera um vídeo de 12 segundos, 9:16, pra mandar numa mensagem direta de LinkedIn.
+
+Cena: [descrição da pessoa], num ambiente de trabalho simples, falando pra câmera como quem está gravando um recado pra uma pessoa específica — não pra uma audiência.
+
+Fala em português do Brasil:
+"Oi [nome], vi que vocês [contexto específico do prospect]. Gravei esse recado em 2 minutos com IA justamente pra te mostrar o que dá pra fazer. Se quiser, te mostro como."
+
+Sem música, sem trilha. Só a voz.</pre>
+  </div>
+
+  <div class="tip">
+    <strong>Peça o modelo, não só o vídeo</strong>
+    Terminando o pedido com "me diz qual modelo você usou", você aprende rápido qual entrega melhor pra cada tipo de cena — e na próxima vez já pede pelo nome. Alguns modelos são melhores em pessoa falando, outros em produto e movimento de câmera.
+  </div>
+
+  <h2 class="section-title" id="parte3"><span class="part-tag">Parte 03</span>A regra de roteiro que tira a cara de IA</h2>
+
+  <p>Aqui está a parte que quase ninguém fala: <strong>o que entrega que um vídeo é de IA quase nunca é a imagem. É o roteiro.</strong> Texto de robô com imagem perfeita continua parecendo anúncio falso. Texto de gente com imagem imperfeita passa.</p>
+
+  <div class="rule">
+    <div class="num">REGRA 01</div>
+    <h3>Uma ideia por clipe</h3>
+    <p>Se a cena precisa dizer duas coisas, são dois clipes. Roteiro que tenta explicar tudo em 15 segundos vira locução acelerada — e locução acelerada é o cheiro mais forte de IA que existe.</p>
+  </div>
+
+  <div class="rule">
+    <div class="num">REGRA 02</div>
+    <h3>A primeira frase é a dor do cliente, nunca o nome da sua empresa</h3>
+    <p>"Na [empresa], a gente ajuda empresários a…" é onde o dedo desliza pra cima. "Você fechou o mês sem saber de onde veio o próximo cliente?" é onde ele para.</p>
+    <div class="why">Os 3 primeiros segundos decidem se o vídeo existe ou não. Todo o resto é consequência.</div>
+  </div>
+
+  <div class="rule">
+    <div class="num">REGRA 03</div>
+    <h3>Frases de 8 a 12 palavras, com verbo de gente</h3>
+    <p>Frase longa quebra o lipsync e denuncia a IA. Corte toda palavra que você não usaria numa conversa: "solução", "otimizar", "potencializar", "através de", "de forma eficiente". Se você não fala assim no almoço, o avatar também não deveria.</p>
+  </div>
+
+  <div class="rule">
+    <div class="num">REGRA 04</div>
+    <h3>Peça imperfeição de propósito</h3>
+    <p>Câmera na mão, luz de janela, ambiente com bagunça real, pessoa que olha pro lado antes de falar. Vídeo perfeito demais é o que o cérebro do leitor classifica como "propaganda" em meio segundo — e vídeo de IA perfeito demais é classificado como "IA".</p>
+  </div>
+
+  <div class="rule">
+    <div class="num">REGRA 05</div>
+    <h3>Não peça texto dentro da imagem</h3>
+    <p>Modelo de vídeo ainda erra letra — sai palavra embaralhada, logo derretido, número trocado. Título, legenda, preço e CTA você coloca depois, na edição ou na legenda do post. A IA gera a cena; o texto é seu.</p>
+  </div>
+
+  <div class="rule">
+    <div class="num">REGRA 06</div>
+    <h3>O áudio manda mais que a imagem</h3>
+    <p>Uma cena mediana com fala boa converte. Uma cena linda com voz robótica não. Quando o resultado ficar estranho e você não souber o porquê, escute de olhos fechados — na maioria das vezes o problema está no texto, não no vídeo.</p>
+  </div>
+
+  <h3 class="sub-title">Os 15 segundos, divididos</h3>
+  <div class="timeline">
+    <div class="seg"><div class="s">0s — 3s</div><div class="n">A dor</div><div class="d">Uma frase que o cliente já disse em voz alta pra ele mesmo. Sem marca, sem nome, sem saudação.</div></div>
+    <div class="seg"><div class="s">3s — 10s</div><div class="n">O mecanismo</div><div class="d">O que muda e por quê. Concreto: número, prazo, comparação. Nunca adjetivo.</div></div>
+    <div class="seg"><div class="s">10s — 15s</div><div class="n">O próximo passo</div><div class="d">Uma ação só, óbvia e pequena. Se tiver duas, o vídeo não tem nenhuma.</div></div>
+  </div>
+
+  <h3 class="sub-title">Na prática</h3>
+  <div class="vs">
+    <div class="col bad">
+      <div class="h">Cheira a IA</div>
+      "Na nossa empresa, oferecemos soluções inovadoras de inteligência artificial para otimizar os processos comerciais da sua empresa e potencializar seus resultados de forma eficiente."
+      <em>26 palavras, zero imagem concreta, nenhuma pessoa fala assim.</em>
+    </div>
+    <div class="col good">
+      <div class="h">Passa por gente</div>
+      "Você fechou o mês sem saber de onde vem o próximo cliente. Eu vivi isso dois anos. O que mudou foi ter um lugar fixo de onde o lead entra."
+      <em>3 frases curtas, uma cena mental, palavra de conversa.</em>
+    </div>
+  </div>
+
+  <h2 class="section-title" id="parte4"><span class="part-tag">Parte 04</span>Formato e duração por canal</h2>
+
+  <p>Peça a proporção no prompt. Cortar depois estraga o enquadramento — o rosto sai do meio e a cena perde o que ela tinha de bom.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Canal</th><th>Proporção</th><th>Duração</th><th>O que não pode faltar</th></tr></thead>
+      <tbody>
+        <tr><td>LinkedIn (feed)</td><td class="mono">1:1 ou 4:5</td><td>10–15s</td><td>Legenda queimada — a maioria assiste sem som</td></tr>
+        <tr><td>Reels / TikTok / Shorts</td><td class="mono">9:16</td><td>8–15s</td><td>Movimento nos 2 primeiros segundos</td></tr>
+        <tr><td>Anúncio Meta</td><td class="mono">4:5 ou 9:16</td><td>10–15s</td><td>Rosto grande no quadro, sem texto gerado pela IA</td></tr>
+        <tr><td>DM / WhatsApp</td><td class="mono">9:16</td><td>10–12s</td><td>Nome da pessoa na primeira frase, arquivo leve</td></tr>
+        <tr><td>Site / YouTube</td><td class="mono">16:9</td><td>15s+ (emendado)</td><td>Primeiro clipe segurando sozinho, sem intro</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip">
+    <strong>Vídeo maior que 15 segundos</strong>
+    Gere 3 ou 4 clipes com a mesma descrição de pessoa e ambiente (copie e cole o mesmo bloco de cena, mudando só a fala) e emende no editor do celular. Consistência vem de repetir a descrição — ou de usar o recurso de personagem/referência do Higgsfield, que mantém a mesma pessoa entre gerações.
+  </div>
+
+  <h2 class="section-title" id="parte5"><span class="part-tag">Parte 05</span>Quando a cena sai errada</h2>
+
+  <p>Vai sair errada. A diferença entre quem usa e quem desiste é saber que <strong>o conserto é sempre uma nova frase no chat, nunca um editor de vídeo.</strong></p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>O que aconteceu</th><th>Causa provável</th><th>O que escrever no chat</th></tr></thead>
+      <tbody>
+        <tr><td>Rosto ou mão deformando</td><td>Cena com movimento demais ou pessoa longe demais</td><td>"Refaz com a câmera fixa, plano médio, sem gesto de mão."</td></tr>
+        <tr><td>Boca fora de sincronia</td><td>Fala longa demais pro tempo do clipe</td><td>"Corta a fala pra 12 palavras e refaz com a mesma cena."</td></tr>
+        <tr><td>A pessoa mudou entre os clipes</td><td>Descrição diferente em cada pedido</td><td>"Usa exatamente a mesma pessoa e o mesmo ambiente do clipe anterior como referência."</td></tr>
+        <tr><td>Texto na tela embaralhado</td><td>Você pediu texto dentro da imagem</td><td>"Refaz sem nenhum texto na tela." (o texto entra na edição)</td></tr>
+        <tr><td>Ficou com cara de propaganda</td><td>Luz e enquadramento perfeitos demais</td><td>"Refaz com cara de gravação de celular: câmera na mão, luz natural, enquadramento imperfeito."</td></tr>
+        <tr><td>Voz robótica</td><td>Texto escrito, não falado</td><td>"Reescreve a fala como se fosse um áudio de WhatsApp e refaz."</td></tr>
+        <tr><td>Ficou bom, mas quero variações</td><td>—</td><td>"Gera mais 3 versões dessa mesma cena mudando só a primeira frase."</td></tr>
+        <tr><td>Deu erro / não gerou</td><td>Crédito ou fila do modelo</td><td>"Checa o status do job e, se falhou, tenta com outro modelo."</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="alert">
+    <strong>Antes de refazer 10 vezes</strong>
+    Cada geração queima crédito. Quando duas tentativas seguidas saírem ruins, o problema quase nunca é o modelo — é que a descrição da cena está genérica. Volte na tabela de 7 campos da Parte 2 e preencha o que você deixou em branco.
+  </div>
+
+  <div class="checklist" id="checklist">
+    <h3>Checklist antes de publicar</h3>
+    <div class="cl-sub">Marque conforme for conferindo. Vale pra qualquer vídeo que sair daqui.</div>
+    <label class="check-item"><input type="checkbox"><span>Os 3 primeiros segundos falam de uma dor do cliente, não da minha empresa</span></label>
+    <label class="check-item"><input type="checkbox"><span>Nenhuma frase da fala passa de 12 palavras</span></label>
+    <label class="check-item"><input type="checkbox"><span>Não tem nenhuma palavra que eu não usaria numa conversa de almoço</span></label>
+    <label class="check-item"><input type="checkbox"><span>Assisti sem som e ainda entendi — ou coloquei legenda</span></label>
+    <label class="check-item"><input type="checkbox"><span>Nenhum texto foi gerado dentro da imagem pela IA</span></label>
+    <label class="check-item"><input type="checkbox"><span>A proporção é a do canal onde vou postar (não cortei depois)</span></label>
+    <label class="check-item"><input type="checkbox"><span>Tem um único próximo passo, e ele é pequeno</span></label>
+    <label class="check-item"><input type="checkbox"><span>Escutei de olhos fechados e a voz soa como gente</span></label>
+    <div class="progress"><i id="bar"></i></div>
+    <div class="progress-label" id="plabel">0 de 8</div>
+  </div>
+
+  <div class="closing">
+    <h3>O que fazer com isso ainda hoje</h3>
+    <ol>
+      <li><strong>Conecta.</strong> São 2 minutos, e é o único passo que você faz uma vez na vida.</li>
+      <li><strong>Roda o teste da xícara de café.</strong> Só pra ver a ponte de pé antes de gastar ideia boa.</li>
+      <li><strong>Faz um clipe de 10 segundos com a dor nº 1 do seu cliente.</strong> Não o vídeo institucional — a dor. É o que você vai postar.</li>
+      <li><strong>Posta.</strong> O primeiro não vai ser o melhor. O décimo é feito em 4 minutos e ninguém desconfia.</li>
+    </ol>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="video-block">
+    <h2 class="video-headline">Quer captar clientes qualificados sem investir 1 real de tráfego pago? Conheça a Demanda Infinita.</h2>
+    <div class="video-embed">
+      <iframe src="https://www.youtube.com/embed/dQiAdW0Dguc" title="Método Demanda Infinita" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+    </div>
+  </div>
+
+  <div class="cta-final">
+    <img class="avatar" src="igor-miguel.png" alt="Igor Miguel">
+    <div class="eyebrow">Fala direto comigo</div>
+    <div class="t">Quer saber como eu posso te ajudar a vender mais usando IA?</div>
+    <div class="s">20 minutos, sem compromisso, pra ver se faz sentido pro seu negócio.</div>
+    <a class="btn-cta" href="https://cal.com/admin-grupo-nexusmind-hxbhcy/bate-papo-nexusmind" target="_blank" rel="noopener">📅 Marcar meu bate-papo agora</a>
+  </div>
+
+  <footer>
+    <span class="mono">Método Demanda Infinita®</span><br>
+    Material gratuito — feito pra quem precisa de vídeo e não tem produtora.<br>
+    As telas deste material são recriações ilustrativas do caminho, não capturas do seu ambiente — a posição dos botões pode variar. Passo a passo verificado na documentação oficial do Higgsfield em agosto de 2026. Nomes de modelos, limites de duração e custo em créditos mudam com frequência — se a tela estiver diferente da descrita aqui, o caminho (Settings → Connectors → Add custom connector) continua o mesmo.
+  </footer>
+
+</div>
+
+<script>
+  document.querySelectorAll('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var pre = btn.closest('.prompt-box').querySelector('pre');
+      var text = pre.innerText;
+      var done = function(){
+        btn.textContent = 'Copiado!';
+        btn.classList.add('done');
+        setTimeout(function(){ btn.textContent = 'Copiar'; btn.classList.remove('done'); }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function(){ fallback(text, done); });
+      } else {
+        fallback(text, done);
+      }
+    });
+  });
+
+  function fallback(text, done){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  var boxes = document.querySelectorAll('.check-item input');
+  var bar = document.getElementById('bar');
+  var plabel = document.getElementById('plabel');
+  boxes.forEach(function(b){
+    b.addEventListener('change', function(){
+      var n = 0;
+      boxes.forEach(function(x){ if (x.checked) n++; });
+      bar.style.width = (n / boxes.length * 100) + '%';
+      plabel.textContent = n + ' de ' + boxes.length;
+    });
+  });
+</script>
+</body>
+</html>
